@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Village Complaint Portal - Gram Panchayat Grievance Redressal</title>
+  <!-- PWA & Mobile Shortcut Metadata -->
+  <meta name="theme-color" content="#1c4536" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gram Seva" />
+  <link id="pwa-manifest-link" rel="manifest" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            civic: {
+              50: '#f0f7f4',
+              100: '#dceee5',
+              200: '#bbddcd',
+              300: '#8ec4ab',
+              400: '#5ba584',
+              500: '#398867',
+              600: '#286c51',
+              700: '#215642',
+              800: '#1c4536',
+              900: '#18392d',
+            },
+            gold: {
+              50: '#fdf9ec',
+              100: '#f9efc7',
+              200: '#f3dd8a',
+              300: '#ecc54e',
+              400: '#e6ae27',
+              500: '#d49019',
+              600: '#b76e13',
+            },
+            cream: '#f8f7f2',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-cream text-slate-800 font-sans min-h-screen flex flex-col antialiased selection:bg-civic-200 selection:text-civic-900">
+
+  <!-- Toast / Message Box Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 animate-fade-in">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">Confirm Deletion</h3>
+      </div>
+      <p id="confirm-modal-message" class="text-sm text-slate-600 mb-6">Are you sure you want to delete this complaint? This action cannot be undone.</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition">Delete Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Shortcut App / Install Instructions Modal -->
+  <div id="shortcut-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-civic-800 text-gold-300 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Add Gram Seva Shortcut App</h3>
+            <p class="text-xs text-slate-500">Launch offline-ready grievance filing directly from your home screen or desktop.</p>
+          </div>
+        </div>
+        <button id="shortcut-close-btn" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition" aria-label="Close shortcut modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="shortcut-install-banner" class="mb-4 rounded-xl bg-civic-50 border border-civic-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div id="shortcut-mode-badge" class="text-xs font-bold uppercase tracking-wider text-civic-700">Browser Install Ready</div>
+          <p id="shortcut-mode-desc" class="text-xs sm:text-sm text-slate-600 mt-0.5">Install Gram Seva as a standalone app window with quick shortcuts.</p>
+        </div>
+        <button id="modal-trigger-install-btn" class="px-4 py-2.5 rounded-xl bg-civic-700 hover:bg-civic-800 text-white text-sm font-bold shadow-sm transition shrink-0">
+          Install Now
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div class="rounded-xl border border-slate-200 p-3.5">
+          <div class="font-bold text-civic-900 mb-1">Android (Chrome / Edge)</div>
+          <p class="text-xs text-slate-600 leading-relaxed">Tap <strong>Install Now</strong> above, or open the browser menu (<strong>⋮</strong>) and choose <strong>Add to Home screen</strong> / <strong>Install app</strong>.</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-3.5">
+          <div class="font-bold text-civic-900 mb-1">iPhone / iPad (Safari)</div>
+          <p class="text-xs text-slate-600 leading-relaxed">Tap the <strong>Share</strong> button (box with up arrow), scroll down, and tap <strong>Add to Home Screen</strong>.</p>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-3.5">
+          <div class="font-bold text-civic-900 mb-1">Desktop (Chrome / Edge)</div>
+          <p class="text-xs text-slate-600 leading-relaxed">Click the <strong>Install</strong> icon in the address bar or use the menu to create a desktop shortcut for Gram Seva.</p>
+        </div>
+      </div>
+
+      <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+        <span id="sw-status-text" class="text-xs text-slate-500">Service Worker: Checking...</span>
+        <button id="shortcut-done-btn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Edit / Remarks Modal -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-4">
+        <div>
+          <span id="edit-modal-id" class="inline-block text-xs font-bold tracking-wider uppercase text-civic-700 bg-civic-100 px-2.5 py-1 rounded-lg mb-1">VCP-2026-0000</span>
+          <h3 id="edit-modal-title" class="text-lg font-bold text-slate-900">Update Complaint</h3>
+        </div>
+        <button id="edit-close-btn" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="edit-complaint-form" class="space-y-4">
+        <input type="hidden" id="edit-complaint-id" />
+        <div>
+          <label for="edit-status" class="block text-sm font-semibold text-slate-700 mb-1.5">Current Status</label>
+          <select id="edit-status" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition">
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="edit-department" class="block text-sm font-semibold text-slate-700 mb-1.5">Assigned Department</label>
+          <input type="text" id="edit-department" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition" placeholder="e.g., Public Works / Electricity Board" />
+        </div>
+
+        <div>
+          <label for="edit-remarks" class="block text-sm font-semibold text-slate-700 mb-1.5">Official Remarks / Resolution Notes</label>
+          <textarea id="edit-remarks" rows="4" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition resize-none" placeholder="Enter inspection details, action taken, or expected resolution timeline..."></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2 border-t border-slate-100">
+          <button type="button" id="edit-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-civic-700 hover:bg-civic-800 shadow-sm transition">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Header & Navigation -->
+  <header class="bg-civic-800 text-white shadow-md sticky top-0 z-40">
+    <!-- Top Accent Bar -->
+    <div class="h-1.5 bg-gradient-to-r from-gold-400 via-gold-300 to-gold-500"></div>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-civic-700 border border-gold-300/40 flex items-center justify-center shadow-inner shrink-0">
+            <svg class="w-6 h-6 text-gold-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Village Complaint Portal</h1>
+            <p class="text-xs sm:text-sm text-civic-200 font-medium">Gram Panchayat Grievance Redressal System</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="flex flex-wrap items-center gap-2">
+          <nav class="flex flex-wrap gap-1.5 bg-civic-900/60 p-1 rounded-xl border border-civic-700/80" aria-label="Main navigation">
+            <button data-tab="file" class="nav-tab flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-gold-400 text-civic-900 shadow-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+              </svg>
+              File a Complaint
+            </button>
+            <button data-tab="track" class="nav-tab flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-civic-100 hover:bg-civic-700/70">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              Track Status
+            </button>
+            <button data-tab="admin" class="nav-tab flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-civic-100 hover:bg-civic-700/70">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+              </svg>
+              Admin Dashboard
+            </button>
+          </nav>
+          <button id="header-shortcut-btn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-civic-700 hover:bg-civic-600 text-gold-300 border border-gold-300/35 shadow-sm transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span id="header-shortcut-label">Add Shortcut App</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Quick-Jump Shortcut Launcher Bar -->
+    <div class="mb-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-civic-800">
+        <span class="w-2 h-2 rounded-full bg-gold-400"></span>
+        Quick Shortcuts
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-shortcut-tab="file" class="shortcut-jump-btn px-3 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-semibold transition">
+          📝 File Complaint
+        </button>
+        <button type="button" data-shortcut-tab="track" class="shortcut-jump-btn px-3 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-semibold transition">
+          🔎 Track Status
+        </button>
+        <button type="button" data-shortcut-tab="admin" class="shortcut-jump-btn px-3 py-1.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 border border-civic-200 text-xs font-semibold transition">
+          🏛️ Admin Desk
+        </button>
+        <button type="button" id="bar-open-shortcut-modal" class="px-3 py-1.5 rounded-xl bg-gold-100 hover:bg-gold-200 text-civic-900 border border-gold-300 text-xs font-bold transition">
+          📲 Home Screen Guide
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= VIEW 1: FILE A COMPLAINT ================= -->
+    <section id="view-file" class="tab-view space-y-6">
+      <!-- Intro Banner -->
+      <div class="bg-gradient-to-br from-civic-700 to-civic-800 rounded-2xl p-6 sm:p-8 text-white shadow-sm border border-civic-600/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-300 bg-civic-900/50 px-3 py-1 rounded-full mb-3 border border-gold-300/20">
+            <span class="w-2 h-2 rounded-full bg-gold-400"></span>
+            Gram Seva • Direct Citizen Connect
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Report a Village Issue</h2>
+          <p class="text-civic-100 text-sm sm:text-base leading-relaxed">
+            Submit your grievance regarding roads, drinking water, streetlights, sanitation, or agriculture directly to the Gram Panchayat office. You will receive a unique Tracking ID to monitor real-time progress.
+          </p>
+        </div>
+        <div class="flex flex-wrap sm:flex-nowrap gap-3 shrink-0">
+          <div class="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 border border-white/15">
+            <div class="text-xs text-civic-200 font-medium">Avg. Response</div>
+            <div class="text-lg font-bold text-gold-300">24 - 48 hrs</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-sm rounded-xl px-4 py-3 border border-white/15">
+            <div class="text-xs text-civic-200 font-medium">Emergency Desk</div>
+            <div class="text-lg font-bold text-white">1800-425-111</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confirmation Card (Hidden until submit) -->
+      <div id="confirmation-card" class="hidden bg-white rounded-2xl p-6 sm:p-8 border-2 border-civic-500 shadow-lg">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-5">
+          <div class="w-12 h-12 rounded-full bg-civic-100 text-civic-700 flex items-center justify-center shrink-0">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-slate-900">Complaint Submitted Successfully!</h3>
+            <p class="text-sm text-slate-600">Your grievance has been registered with the Gram Panchayat Office.</p>
+          </div>
+        </div>
+
+        <div class="bg-civic-50 border border-civic-200 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-civic-700 mb-1">Your Unique Tracking ID</div>
+            <div id="confirmed-tracking-id" class="text-2xl sm:text-3xl font-extrabold text-civic-900 tracking-wide">VCP-2026-1042</div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="copy-tracking-btn" class="px-4 py-2 rounded-xl bg-white border border-civic-300 text-civic-800 hover:bg-civic-100 text-sm font-semibold transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+              </svg>
+              Copy ID
+            </button>
+            <button id="track-now-btn" class="px-4 py-2 rounded-xl bg-civic-700 hover:bg-civic-800 text-white text-sm font-semibold transition">
+              Track Status Now →
+            </button>
+          </div>
+        </div>
+        <button id="file-another-btn" class="text-sm font-semibold text-civic-700 hover:text-civic-900 underline underline-offset-4">
+          + File Another Complaint
+        </button>
+      </div>
+
+      <!-- Complaint Form -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+        <form id="complaint-form" class="space-y-6" novalidate>
+          <!-- Citizen Details -->
+          <div>
+            <h3 class="text-base font-bold text-civic-900 border-b border-slate-100 pb-2.5 mb-4 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-civic-100 text-civic-800 text-xs flex items-center justify-center font-bold">1</span>
+              Citizen Details
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              <div>
+                <label for="citizen-name" class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name <span class="text-red-500">*</span></label>
+                <input type="text" id="citizen-name" required placeholder="e.g., Ramesh Kumar" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition" />
+              </div>
+              <div>
+                <label for="citizen-phone" class="block text-sm font-semibold text-slate-700 mb-1.5">Phone Number <span class="text-red-500">*</span></label>
+                <input type="tel" id="citizen-phone" required placeholder="10-digit mobile number" maxlength="10" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-1">
+                <label for="ward-number" class="block text-sm font-semibold text-slate-700 mb-1.5">Ward / Street Number <span class="text-red-500">*</span></label>
+                <input type="text" id="ward-number" required placeholder="e.g., Ward 4, Gandhi Street" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Grievance Information -->
+          <div>
+            <h3 class="text-base font-bold text-civic-900 border-b border-slate-100 pb-2.5 mb-4 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-civic-100 text-civic-800 text-xs flex items-center justify-center font-bold">2</span>
+              Grievance Information
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mb-4">
+              <div>
+                <label for="complaint-category" class="block text-sm font-semibold text-slate-700 mb-1.5">Complaint Category <span class="text-red-500">*</span></label>
+                <select id="complaint-category" required class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition">
+                  <option value="">-- Select a category --</option>
+                  <option value="Roads & Potholes">Roads & Potholes</option>
+                  <option value="Water Supply & Drainage">Water Supply & Drainage</option>
+                  <option value="Streetlights & Electricity">Streetlights & Electricity</option>
+                  <option value="Sanitation & Waste">Sanitation & Waste</option>
+                  <option value="Public Health">Public Health</option>
+                  <option value="Agriculture / Irrigation">Agriculture / Irrigation</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div>
+                <label for="complaint-priority" class="block text-sm font-semibold text-slate-700 mb-1.5">Priority / Urgency Level <span class="text-red-500">*</span></label>
+                <select id="complaint-priority" required class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition">
+                  <option value="Normal">Normal (Standard 3-5 days)</option>
+                  <option value="High">High (Needs attention within 48 hrs)</option>
+                  <option value="Emergency">Emergency (Immediate hazard / safety risk)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label for="complaint-title" class="block text-sm font-semibold text-slate-700 mb-1.5">Complaint Title <span class="text-red-500">*</span></label>
+                <input type="text" id="complaint-title" required placeholder="Brief summary (e.g., Broken water pipeline near bus stand)" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition" />
+              </div>
+
+              <div>
+                <label for="complaint-description" class="block text-sm font-semibold text-slate-700 mb-1.5">Detailed Description <span class="text-red-500">*</span></label>
+                <textarea id="complaint-description" rows="4" required placeholder="Describe the exact location, how long the issue has persisted, and how it affects residents..." class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition resize-y"></textarea>
+              </div>
+
+              <!-- Optional Photo Upload with Preview -->
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Attach Supporting Photo <span class="text-slate-400 font-normal">(Optional)</span></label>
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                  <label for="complaint-photo" class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed border-civic-300 bg-civic-50/70 hover:bg-civic-100 text-civic-800 text-sm font-semibold transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                    </svg>
+                    Choose Photo
+                    <input type="file" id="complaint-photo" accept="image/*" class="sr-only" />
+                  </label>
+                  <span id="photo-filename" class="text-xs text-slate-500">JPG, PNG, or WEBP (Max 2MB recommended)</span>
+                </div>
+                <!-- Image Preview Thumbnail -->
+                <div id="photo-preview-container" class="hidden mt-3 relative inline-block">
+                  <img id="photo-preview-img" src="" alt="Uploaded preview" class="h-28 w-auto rounded-xl border border-slate-200 shadow-sm object-cover" />
+                  <button type="button" id="remove-photo-btn" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center shadow hover:bg-red-700 transition" title="Remove photo">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit Footer -->
+          <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <p class="text-xs text-slate-500">By submitting, you confirm that the details provided are accurate to the best of your knowledge.</p>
+            <button type="submit" class="px-6 py-3 rounded-xl bg-civic-700 hover:bg-civic-800 text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+              </svg>
+              Submit Complaint
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: TRACK STATUS ================= -->
+    <section id="view-track" class="tab-view hidden space-y-6">
+      <!-- Search Box -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+        <h2 class="text-xl sm:text-2xl font-extrabold text-civic-900 mb-1">Track Complaint Status</h2>
+        <p class="text-sm text-slate-600 mb-5">Enter your Tracking ID (e.g., <span class="font-mono font-semibold text-civic-700">VCP-2026-1001</span>) or registered 10-digit Phone Number to check live status and Panchayat remarks.</p>
+
+        <form id="track-search-form" class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input type="text" id="track-search-input" placeholder="Search by Tracking ID or Phone Number..." class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none transition" />
+          </div>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-civic-700 hover:bg-civic-800 text-white font-bold text-sm shadow-sm transition shrink-0">
+            Search Status
+          </button>
+          <button type="button" id="track-clear-btn" class="hidden px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition shrink-0">
+            Clear
+          </button>
+        </form>
+
+        <!-- Direct Search Result Area -->
+        <div id="track-result-container" class="hidden mt-6 space-y-4"></div>
+      </div>
+
+      <!-- Recent Public Complaints -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Recent Village Complaints (Public View)</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Citizen phone numbers are anonymized for privacy.</p>
+          </div>
+          <!-- Filters -->
+          <div class="flex flex-wrap gap-2">
+            <select id="public-filter-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:border-civic-500 outline-none">
+              <option value="All">All Categories</option>
+              <option value="Roads & Potholes">Roads & Potholes</option>
+              <option value="Water Supply & Drainage">Water Supply & Drainage</option>
+              <option value="Streetlights & Electricity">Streetlights & Electricity</option>
+              <option value="Sanitation & Waste">Sanitation & Waste</option>
+              <option value="Public Health">Public Health</option>
+              <option value="Agriculture / Irrigation">Agriculture / Irrigation</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="public-filter-status" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:border-civic-500 outline-none">
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="public-complaints-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: ADMIN / PANCHAYAT DASHBOARD ================= -->
+    <section id="view-admin" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-civic-900">Panchayat Admin Dashboard</h2>
+          <p class="text-sm text-slate-600">Review grievances, update resolution status, add official remarks, and manage duplicate entries.</p>
+        </div>
+        <div class="text-xs font-semibold text-civic-800 bg-civic-100 border border-civic-200 px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 self-start sm:self-auto">
+          <span class="w-2 h-2 rounded-full bg-civic-600 animate-pulse"></span>
+          Local Demo Mode • Changes Save Instantly
+        </div>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Complaints</span>
+            <span class="w-8 h-8 rounded-lg bg-civic-100 text-civic-700 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+            </span>
+          </div>
+          <div id="stat-total" class="text-3xl font-extrabold text-slate-900">0</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Pending</span>
+            <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div id="stat-pending" class="text-3xl font-extrabold text-amber-600">0</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-700">In Progress</span>
+            <span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+            </span>
+          </div>
+          <div id="stat-inprogress" class="text-3xl font-extrabold text-blue-600">0</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Resolved</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div id="stat-resolved" class="text-3xl font-extrabold text-emerald-600">0</div>
+        </div>
+      </div>
+
+      <!-- Admin Controls & Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <!-- Toolbar -->
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input type="text" id="admin-search-input" placeholder="Search ID, citizen, ward, or title..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:border-civic-500 focus:ring-2 focus:ring-civic-200 outline-none" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="admin-filter-category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:border-civic-500 outline-none">
+              <option value="All">All Categories</option>
+              <option value="Roads & Potholes">Roads & Potholes</option>
+              <option value="Water Supply & Drainage">Water Supply & Drainage</option>
+              <option value="Streetlights & Electricity">Streetlights & Electricity</option>
+              <option value="Sanitation & Waste">Sanitation & Waste</option>
+              <option value="Public Health">Public Health</option>
+              <option value="Agriculture / Irrigation">Agriculture / Irrigation</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="admin-filter-status" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium focus:border-civic-500 outline-none">
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Responsive Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600">
+                <th class="py-3.5 px-4">ID & Date</th>
+                <th class="py-3.5 px-4">Citizen & Ward</th>
+                <th class="py-3.5 px-4">Complaint</th>
+                <th class="py-3.5 px-4">Priority</th>
+                <th class="py-3.5 px-4">Status</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="admin-empty-state" class="hidden py-12 text-center text-slate-500 text-sm">
+          No complaints match your current search or filter criteria.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>© 2026 Gram Panchayat Grievance Redressal Portal (Gram Seva). All rights reserved.</p>
+      <p>Empowering rural communities through transparent digital governance.</p>
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      const STORAGE_KEY = 'village_complaint_portal_data_v1';
+
+      // Default Department Mapping by Category
+      const DEPARTMENT_MAP = {
+        'Roads & Potholes': 'Public Works Department (PWD)',
+        'Water Supply & Drainage': 'Rural Water Supply & Sanitation',
+        'Streetlights & Electricity': 'Village Electricity Board',
+        'Sanitation & Waste': 'Swachh Gram Sanitation Unit',
+        'Public Health': 'Primary Health Centre (PHC)',
+        'Agriculture / Irrigation': 'Agriculture & Minor Irrigation Dept.',
+        'Other': 'General Gram Panchayat Office'
+      };
+
+      // Pre-loaded Sample Complaints
+      const SAMPLE_COMPLAINTS = [
+        {
+          id: 'VCP-2026-1001',
+          citizenName: 'Lakshmi Narayana',
+          phone: '9848012345',
+          ward: 'Ward 2, Main Bazaar Road',
+          category: 'Roads & Potholes',
+          priority: 'High',
+          title: 'Deep potholes near Cooperative Bank junction',
+          description: 'After the recent rains, three large potholes have formed near the Cooperative Bank turn, causing frequent skidding for two-wheelers and school autos.',
+          photo: '',
+          dateFiled: '2026-12-22',
+          status: 'In Progress',
+          department: 'Public Works Department (PWD)',
+          remarks: 'Site inspected by Junior Engineer on Dec 24. Gravel filling scheduled this week before asphalt patching.'
+        },
+        {
+          id: 'VCP-2026-1002',
+          citizenName: 'Padmavathi Devi',
+          phone: '9912345678',
+          ward: 'Ward 5, Temple Street',
+          category: 'Water Supply & Drainage',
+          priority: 'Emergency',
+          title: 'Drinking water pipeline leakage & waste',
+          description: 'The main overhead tank feeder pipe is leaking continuously near House #5-14. Clean water is pooling on the road and low pressure is reported downstream.',
+          photo: '',
+          dateFiled: '2026-12-26',
+          status: 'Pending',
+          department: 'Rural Water Supply & Sanitation',
+          remarks: 'Awaiting valve replacement parts from mandal store.'
+        },
+        {
+          id: 'VCP-2026-1003',
+          citizenName: 'Venkateswara Rao',
+          phone: '9701122334',
+          ward: 'Ward 1, Harijanawada',
+          category: 'Streetlights & Electricity',
+          priority: 'Normal',
+          title: '4 LED streetlights not working on East Lane',
+          description: 'Poles #12 through #15 along East Lane have been completely dark for the past 6 days, making it difficult for elderly residents and evening commuters.',
+          photo: '',
+          dateFiled: '2026-12-18',
+          status: 'Resolved',
+          department: 'Village Electricity Board',
+          remarks: 'Replaced faulty timer relay and two LED fixtures on Dec 20. All lights verified working.'
+        },
+        {
+          id: 'VCP-2026-1004',
+          citizenName: 'Srinivasulu Reddy',
+          phone: '9440987654',
+          ward: 'Ward 7, Canal Bund',
+          category: 'Agriculture / Irrigation',
+          priority: 'High',
+          title: 'Silt blockage in minor irrigation feeder channel',
+          description: 'Heavy silt and weed growth near the culvert are blocking water flow to tail-end paddy fields covering nearly 15 acres.',
+          photo: '',
+          dateFiled: '2026-12-25',
+          status: 'In Progress',
+          department: 'Agriculture & Minor Irrigation Dept.',
+          remarks: 'Desilting work started with local MGNREGA workers; expected completion in 3 days.'
+        },
+        {
+          id: 'VCP-2026-1005',
+          citizenName: 'Anitha Kumari',
+          phone: '9550112299',
+          ward: 'Ward 3, School Road',
+          category: 'Sanitation & Waste',
+          priority: 'Normal',
+          title: 'Overflowing community garbage bin near ZP School',
+          description: 'The collection tractor skipped two trips this week and the bin near the school gate is overflowing, causing foul smell.',
+          photo: '',
+          dateFiled: '2026-12-27',
+          status: 'Pending',
+          department: 'Swachh Gram Sanitation Unit',
+          remarks: ''
+        }
+      ];
+
+      // State
+      let complaints = [];
+      let currentUploadedPhoto = '';
+      let lastSubmittedId = '';
+      let pendingDeleteId = null;
+
+      // Initialize Data
+      function loadComplaints() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              complaints = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Error reading localStorage:', err);
+        }
+        complaints = [...SAMPLE_COMPLAINTS];
+        saveComplaints();
+      }
+
+      function saveComplaints() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(complaints));
+        } catch (err) {
+          showToast('Storage limit reached. Please try without a large image.', 'error');
+        }
+      }
+
+      // Utility: Generate Unique Tracking ID
+      function generateTrackingId() {
+        const year = new Date().getFullYear();
+        let maxNum = 1000;
+        complaints.forEach(c => {
+          const parts = String(c.id).split('-');
+          const num = parseInt(parts[2], 10);
+          if (!isNaN(num) && num > maxNum) maxNum = num;
+        });
+        return `VCP-${year}-${maxNum + 1}`;
+      }
+
+      // Utility: Anonymize Phone Number for Public View
+      function maskPhone(phone) {
+        if (!phone || phone.length < 4) return '******';
+        return `${phone.slice(0, 2)}****${phone.slice(-3)}`;
+      }
+
+      // Utility: HTML Escape to prevent XSS
+      function escapeHTML(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Utility: Badge Generators
+      function getStatusBadge(status) {
+        const styles = {
+          'Pending': 'bg-amber-100 text-amber-800 border-amber-200',
+          'In Progress': 'bg-blue-100 text-blue-800 border-blue-200',
+          'Resolved': 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        };
+        const dots = {
+          'Pending': 'bg-amber-500',
+          'In Progress': 'bg-blue-500',
+          'Resolved': 'bg-emerald-500'
+        };
+        const cls = styles[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+        const dot = dots[status] || 'bg-slate-400';
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${cls}">
+          <span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${escapeHTML(status)}
+        </span>`;
+      }
+
+      function getPriorityBadge(priority) {
+        const styles = {
+          'Normal': 'bg-slate-100 text-slate-700',
+          'High': 'bg-orange-100 text-orange-800',
+          'Emergency': 'bg-red-100 text-red-700'
+        };
+        const cls = styles[priority] || 'bg-slate-100 text-slate-700';
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold ${cls}">${escapeHTML(priority)}</span>`;
+      }
+
+      // Toast Notification System (Replaces alert)
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-red-600 text-white'
+          : type === 'info'
+            ? 'bg-civic-800 text-white'
+            : 'bg-emerald-700 text-white';
+        toast.className = `pointer-events-auto rounded-xl px-4 py-3 shadow-lg text-sm font-semibold flex items-center justify-between gap-3 transition-all duration-300 ${colors}`;
+        toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // Tab Switching
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-view').forEach(view => view.classList.add('hidden'));
+        const activeView = document.getElementById(`view-${tabName}`);
+        if (activeView) activeView.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isActive = btn.dataset.tab === tabName;
+          if (isActive) {
+            btn.classList.add('bg-gold-400', 'text-civic-900', 'shadow-sm');
+            btn.classList.remove('text-civic-100', 'hover:bg-civic-700/70');
+          } else {
+            btn.classList.remove('bg-gold-400', 'text-civic-900', 'shadow-sm');
+            btn.classList.add('text-civic-100', 'hover:bg-civic-700/70');
+          }
+        });
+
+        if (tabName === 'track') renderPublicComplaints();
+        if (tabName === 'admin') renderAdminDashboard();
+      }
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Photo Upload Preview
+      const photoInput = document.getElementById('complaint-photo');
+      const photoPreviewContainer = document.getElementById('photo-preview-container');
+      const photoPreviewImg = document.getElementById('photo-preview-img');
+      const photoFilename = document.getElementById('photo-filename');
+      const removePhotoBtn = document.getElementById('remove-photo-btn');
+
+      photoInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          showToast('Please select a valid image file.', 'error');
+          photoInput.value = '';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          currentUploadedPhoto = event.target.result;
+          photoPreviewImg.src = currentUploadedPhoto;
+          photoFilename.textContent = file.name;
+          photoPreviewContainer.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      removePhotoBtn.addEventListener('click', () => {
+        currentUploadedPhoto = '';
+        photoInput.value = '';
+        photoFilename.textContent = 'JPG, PNG, or WEBP (Max 2MB recommended)';
+        photoPreviewContainer.classList.add('hidden');
+      });
+
+      // Submit Complaint Form
+      const complaintForm = document.getElementById('complaint-form');
+      const confirmationCard = document.getElementById('confirmation-card');
+      const confirmedTrackingIdEl = document.getElementById('confirmed-tracking-id');
+
+      complaintForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('citizen-name').value.trim();
+        const phone = document.getElementById('citizen-phone').value.trim();
+        const ward = document.getElementById('ward-number').value.trim();
+        const category = document.getElementById('complaint-category').value;
+        const priority = document.getElementById('complaint-priority').value;
+        const title = document.getElementById('complaint-title').value.trim();
+        const description = document.getElementById('complaint-description').value.trim();
+
+        if (!name || !phone || !ward || !category || !title || !description) {
+          showToast('Please fill in all required fields marked with *.', 'error');
+          return;
+        }
+        if (!/^\d{10}$/.test(phone)) {
+          showToast('Please enter a valid 10-digit phone number.', 'error');
+          return;
+        }
+
+        const newId = generateTrackingId();
+        const today = new Date().toISOString().split('T')[0];
+
+        const newComplaint = {
+          id: newId,
+          citizenName: name,
+          phone: phone,
+          ward: ward,
+          category: category,
+          priority: priority,
+          title: title,
+          description: description,
+          photo: currentUploadedPhoto,
+          dateFiled: today,
+          status: 'Pending',
+          department: DEPARTMENT_MAP[category] || 'General Gram Panchayat Office',
+          remarks: ''
+        };
+
+        complaints.unshift(newComplaint);
+        saveComplaints();
+
+        lastSubmittedId = newId;
+        confirmedTrackingIdEl.textContent = newId;
+        confirmationCard.classList.remove('hidden');
+        complaintForm.reset();
+        currentUploadedPhoto = '';
+        photoFilename.textContent = 'JPG, PNG, or WEBP (Max 2MB recommended)';
+        photoPreviewContainer.classList.add('hidden');
+
+        confirmationCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(`Complaint ${newId} filed successfully!`);
+      });
+
+      // Copy Tracking ID (using execCommand for iFrame safety)
+      document.getElementById('copy-tracking-btn').addEventListener('click', () => {
+        const tempInput = document.createElement('input');
+        tempInput.value = lastSubmittedId;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast('Tracking ID copied to clipboard!', 'info');
+      });
+
+      document.getElementById('track-now-btn').addEventListener('click', () => {
+        switchTab('track');
+        document.getElementById('track-search-input').value = lastSubmittedId;
+        performTrackSearch(lastSubmittedId);
+      });
+
+      document.getElementById('file-another-btn').addEventListener('click', () => {
+        confirmationCard.classList.add('hidden');
+        document.getElementById('citizen-name').focus();
+      });
+
+      // Render Complaint Detail Card (Used in Track Search Results)
+      function buildComplaintDetailCard(c) {
+        return `
+          <div class="border border-civic-200 bg-civic-50/40 rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-civic-100 pb-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span class="font-mono text-xs font-extrabold text-civic-800 bg-civic-100 px-2.5 py-1 rounded-lg">${escapeHTML(c.id)}</span>
+                  ${getPriorityBadge(c.priority)}
+                  <span class="text-xs text-slate-500">Filed: ${escapeHTML(c.dateFiled)}</span>
+                </div>
+                <h4 class="text-lg font-bold text-slate-900">${escapeHTML(c.title)}</h4>
+                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">${escapeHTML(c.category)} • ${escapeHTML(c.ward)}</p>
+              </div>
+              <div class="shrink-0">${getStatusBadge(c.status)}</div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div class="md:col-span-2 space-y-2">
+                <div>
+                  <span class="font-semibold text-slate-700">Description:</span>
+                  <p class="text-slate-600 mt-0.5 leading-relaxed">${escapeHTML(c.description)}</p>
+                </div>
+                ${c.photo ? `<div class="pt-2"><span class="font-semibold text-slate-700 block mb-1.5">Attached Photo:</span><img src="${c.photo}" alt="Complaint attachment" class="h-36 rounded-xl border border-slate-200 object-cover shadow-sm" /></div>` : ''}
+              </div>
+              <div class="bg-white rounded-xl p-4 border border-slate-200 space-y-2.5 h-fit">
+                <div>
+                  <div class="text-xs font-semibold uppercase text-slate-400">Citizen</div>
+                  <div class="font-semibold text-slate-800">${escapeHTML(c.citizenName)}</div>
+                </div>
+                <div>
+                  <div class="text-xs font-semibold uppercase text-slate-400">Assigned Department</div>
+                  <div class="font-semibold text-civic-800">${escapeHTML(c.department)}</div>
+                </div>
+                <div>
+                  <div class="text-xs font-semibold uppercase text-slate-400">Official Remarks</div>
+                  <div class="text-slate-700 text-xs sm:text-sm mt-0.5">${c.remarks ? escapeHTML(c.remarks) : '<span class="italic text-slate-400">No official remarks added yet.</span>'}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Track Search Logic
+      const trackSearchForm = document.getElementById('track-search-form');
+      const trackSearchInput = document.getElementById('track-search-input');
+      const trackResultContainer = document.getElementById('track-result-container');
+      const trackClearBtn = document.getElementById('track-clear-btn');
+
+      function performTrackSearch(query) {
+        const q = query.trim().toLowerCase();
+        if (!q) {
+          trackResultContainer.classList.add('hidden');
+          trackClearBtn.classList.add('hidden');
+          return;
+        }
+        trackClearBtn.classList.remove('hidden');
+        const matches = complaints.filter(c =>
+          c.id.toLowerCase() === q ||
+          c.id.toLowerCase().includes(q) ||
+          c.phone.replace(/\s+/g, '') === q
+        );
+
+        trackResultContainer.classList.remove('hidden');
+        if (matches.length === 0) {
+          trackResultContainer.innerHTML = `
+            <div class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800 font-medium">
+              No complaint found matching "<strong>${escapeHTML(query)}</strong>". Please check your Tracking ID or 10-digit phone number and try again.
+            </div>
+          `;
+        } else {
+          trackResultContainer.innerHTML = matches.map(buildComplaintDetailCard).join('');
+        }
+      }
+
+      trackSearchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        performTrackSearch(trackSearchInput.value);
+      });
+
+      trackClearBtn.addEventListener('click', () => {
+        trackSearchInput.value = '';
+        trackResultContainer.classList.add('hidden');
+        trackClearBtn.classList.add('hidden');
+      });
+
+      // Public Complaints List
+      const publicFilterCategory = document.getElementById('public-filter-category');
+      const publicFilterStatus = document.getElementById('public-filter-status');
+
+      function renderPublicComplaints() {
+        const cat = publicFilterCategory.value;
+        const stat = publicFilterStatus.value;
+        const filtered = complaints.filter(c =>
+          (cat === 'All' || c.category === cat) &&
+          (stat === 'All' || c.status === stat)
+        );
+
+        const grid = document.getElementById('public-complaints-grid');
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="col-span-full py-8 text-center text-sm text-slate-500 border border-dashed border-slate-300 rounded-xl">No public complaints match the selected filters.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map(c => `
+          <div class="border border-slate-200 rounded-xl p-4 sm:p-5 bg-white hover:border-civic-300 transition flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="font-mono text-xs font-bold text-civic-700 bg-civic-50 px-2 py-0.5 rounded">${escapeHTML(c.id)}</span>
+                ${getStatusBadge(c.status)}
+              </div>
+              <h4 class="font-bold text-slate-900 text-sm sm:text-base mb-1">${escapeHTML(c.title)}</h4>
+              <p class="text-xs text-slate-600 line-clamp-2 mb-2">${escapeHTML(c.description)}</p>
+              <div class="flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-500">
+                <span class="bg-slate-100 px-2 py-0.5 rounded">${escapeHTML(c.category)}</span>
+                <span class="bg-slate-100 px-2 py-0.5 rounded">${escapeHTML(c.ward)}</span>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <span>Phone: <span class="font-mono">${maskPhone(c.phone)}</span></span>
+              <span>${escapeHTML(c.dateFiled)}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      publicFilterCategory.addEventListener('change', renderPublicComplaints);
+      publicFilterStatus.addEventListener('change', renderPublicComplaints);
+
+      // Admin Dashboard
+      const adminSearchInput = document.getElementById('admin-search-input');
+      const adminFilterCategory = document.getElementById('admin-filter-category');
+      const adminFilterStatus = document.getElementById('admin-filter-status');
+
+      function renderAdminDashboard() {
+        // Update Stat Cards
+        document.getElementById('stat-total').textContent = complaints.length;
+        document.getElementById('stat-pending').textContent = complaints.filter(c => c.status === 'Pending').length;
+        document.getElementById('stat-inprogress').textContent = complaints.filter(c => c.status === 'In Progress').length;
+        document.getElementById('stat-resolved').textContent = complaints.filter(c => c.status === 'Resolved').length;
+
+        const q = adminSearchInput.value.trim().toLowerCase();
+        const cat = adminFilterCategory.value;
+        const stat = adminFilterStatus.value;
+
+        const filtered = complaints.filter(c => {
+          const matchesQuery = !q ||
+            c.id.toLowerCase().includes(q) ||
+            c.citizenName.toLowerCase().includes(q) ||
+            c.ward.toLowerCase().includes(q) ||
+            c.title.toLowerCase().includes(q);
+          const matchesCat = cat === 'All' || c.category === cat;
+          const matchesStat = stat === 'All' || c.status === stat;
+          return matchesQuery && matchesCat && matchesStat;
+        });
+
+        const tbody = document.getElementById('admin-table-body');
+        const emptyState = document.getElementById('admin-empty-state');
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        tbody.innerHTML = filtered.map(c => `
+          <tr class="hover:bg-slate-50/80 transition align-top">
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-mono text-xs font-bold text-civic-800">${escapeHTML(c.id)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${escapeHTML(c.dateFiled)}</div>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-900">${escapeHTML(c.citizenName)}</div>
+              <div class="text-xs text-slate-500">${escapeHTML(c.phone)}</div>
+              <div class="text-xs text-slate-500">${escapeHTML(c.ward)}</div>
+            </td>
+            <td class="py-3.5 px-4 max-w-xs">
+              <div class="font-semibold text-slate-900">${escapeHTML(c.title)}</div>
+              <div class="text-xs text-civic-700 font-medium mt-0.5">${escapeHTML(c.category)}</div>
+              ${c.remarks ? `<div class="text-xs text-slate-500 mt-1 italic truncate" title="${escapeHTML(c.remarks)}">Note: ${escapeHTML(c.remarks)}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              ${getPriorityBadge(c.priority)}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              ${getStatusBadge(c.status)}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="openEditModal('${escapeHTML(c.id)}')" class="px-3 py-1.5 rounded-lg bg-civic-100 hover:bg-civic-200 text-civic-800 text-xs font-bold transition">
+                  Update
+                </button>
+                <button onclick="requestDeleteComplaint('${escapeHTML(c.id)}')" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition" title="Delete spam/duplicate">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      adminSearchInput.addEventListener('input', renderAdminDashboard);
+      adminFilterCategory.addEventListener('change', renderAdminDashboard);
+      adminFilterStatus.addEventListener('change', renderAdminDashboard);
+
+      // Edit Modal Controls
+      const editModal = document.getElementById('edit-modal');
+      window.openEditModal = function (id) {
+        const c = complaints.find(item => item.id === id);
+        if (!c) return;
+        document.getElementById('edit-complaint-id').value = c.id;
+        document.getElementById('edit-modal-id').textContent = c.id;
+        document.getElementById('edit-modal-title').textContent = c.title;
+        document.getElementById('edit-status').value = c.status;
+        document.getElementById('edit-department').value = c.department || '';
+        document.getElementById('edit-remarks').value = c.remarks || '';
+        editModal.classList.remove('hidden');
+        editModal.classList.add('flex');
+      };
+
+      function closeEditModal() {
+        editModal.classList.add('hidden');
+        editModal.classList.remove('flex');
+      }
+
+      document.getElementById('edit-close-btn').addEventListener('click', closeEditModal);
+      document.getElementById('edit-cancel-btn').addEventListener('click', closeEditModal);
+
+      document.getElementById('edit-complaint-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-complaint-id').value;
+        const idx = complaints.findIndex(item => item.id === id);
+        if (idx === -1) return;
+
+        complaints[idx].status = document.getElementById('edit-status').value;
+        complaints[idx].department = document.getElementById('edit-department').value.trim() || DEPARTMENT_MAP[complaints[idx].category];
+        complaints[idx].remarks = document.getElementById('edit-remarks').value.trim();
+
+        saveComplaints();
+        closeEditModal();
+        renderAdminDashboard();
+        renderPublicComplaints();
+        showToast(`Updated ${id} to "${complaints[idx].status}".`);
+      });
+
+      // Confirm Delete Modal Controls (Replaces confirm())
+      const confirmModal = document.getElementById('confirm-modal');
+      window.requestDeleteComplaint = function (id) {
+        pendingDeleteId = id;
+        document.getElementById('confirm-modal-message').textContent = `Are you sure you want to permanently delete complaint ${id}?`;
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      };
+
+      function closeConfirmModal() {
+        pendingDeleteId = null;
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+      }
+
+      document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+      document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        if (!pendingDeleteId) return;
+        complaints = complaints.filter(c => c.id !== pendingDeleteId);
+        saveComplaints();
+        renderAdminDashboard();
+        renderPublicComplaints();
+        showToast(`Complaint ${pendingDeleteId} deleted.`, 'info');
+        closeConfirmModal();
+      });
+
+      // Boot app
+      loadComplaints();
+      renderPublicComplaints();
+      renderAdminDashboard();
+      initPwaAndShortcuts();
+    })();
+
+    // Progressive Web App (Manifest, Service Worker, Shortcut Prompt & Launcher)
+    function initPwaAndShortcuts() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#1c4536"/><rect x="10" y="10" width="172" height="172" rx="34" fill="none" stroke="#ecc54e" stroke-width="4" stroke-opacity="0.65"/><path fill="#ecc54e" d="M96 36l56 36v8H40v-8l56-36zm-44 56h16v48H52V92zm36 0h16v48H88V92zm36 0h16v48h-16V92zM34 150h124v12H34v-12z"/></svg>`;
+      const iconDataUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
+
+      const appleIconEl = document.getElementById('pwa-apple-icon');
+      if (appleIconEl) appleIconEl.href = iconDataUri;
+
+      const baseUrl = window.location.href.split('#')[0];
+      const manifestObj = {
+        name: 'Gram Seva - Village Complaint Portal',
+        short_name: 'Gram Seva',
+        description: 'Gram Panchayat Grievance Redressal & Status Tracking App',
+        start_url: baseUrl,
+        scope: './',
+        display: 'standalone',
+        background_color: '#f8f7f2',
+        theme_color: '#1c4536',
+        icons: [
+          { src: iconDataUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconDataUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ],
+        shortcuts: [
+          { name: 'File Complaint', short_name: 'File', url: `${baseUrl}#file`, icons: [{ src: iconDataUri, sizes: '192x192' }] },
+          { name: 'Track Status', short_name: 'Track', url: `${baseUrl}#track`, icons: [{ src: iconDataUri, sizes: '192x192' }] },
+          { name: 'Admin Desk', short_name: 'Admin', url: `${baseUrl}#admin`, icons: [{ src: iconDataUri, sizes: '192x192' }] }
+        ]
+      };
+
+      let manifestBlobUrl = '';
+      try {
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        manifestBlobUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('pwa-manifest-link');
+        if (manifestLink) manifestLink.href = manifestBlobUrl;
+      } catch (err) {
+        console.warn('Manifest Blob creation skipped:', err);
+      }
+
+      const swStatusEl = document.getElementById('sw-status-text');
+      const isFileProtocol = window.location.protocol === 'file:';
+      if ('serviceWorker' in navigator && !isFileProtocol) {
+        const swCode = `
+          const CACHE_NAME = 'gram-seva-v1';
+          self.addEventListener('install', (event) => {
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])));
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl)
+            .then(() => {
+              if (swStatusEl) swStatusEl.textContent = 'Service Worker: Active (Offline shell ready)';
+            })
+            .catch(() => {
+              if (swStatusEl) swStatusEl.textContent = 'Service Worker: Limited in preview sandbox';
+            });
+        } catch (err) {
+          if (swStatusEl) swStatusEl.textContent = 'Service Worker: Unavailable';
+        }
+      } else if (swStatusEl) {
+        swStatusEl.textContent = isFileProtocol
+          ? 'Service Worker: Skipped over file:// (host on HTTPS for offline SW)'
+          : 'Service Worker: Not supported in this browser';
+      }
+
+      // Hash shortcut support (#file, #track, #admin)
+      const applyHashShortcut = () => {
+        const hash = window.location.hash.replace('#', '').toLowerCase();
+        if (['file', 'track', 'admin'].includes(hash)) {
+          const targetTab = document.querySelector(`.nav-tab[data-tab="${hash}"]`);
+          if (targetTab) targetTab.click();
+        }
+      };
+      window.addEventListener('hashchange', applyHashShortcut);
+      applyHashShortcut();
+
+      // Quick-jump shortcut buttons
+      document.querySelectorAll('.shortcut-jump-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.shortcutTab;
+          window.location.hash = tab;
+          const targetTab = document.querySelector(`.nav-tab[data-tab="${tab}"]`);
+          if (targetTab) targetTab.click();
+        });
+      });
+
+      // Install prompt & instructions modal
+      let deferredPrompt = null;
+      const shortcutModal = document.getElementById('shortcut-modal');
+      const headerShortcutBtn = document.getElementById('header-shortcut-btn');
+      const headerShortcutLabel = document.getElementById('header-shortcut-label');
+      const modalTriggerInstallBtn = document.getElementById('modal-trigger-install-btn');
+      const modeBadge = document.getElementById('shortcut-mode-badge');
+      const modeDesc = document.getElementById('shortcut-mode-desc');
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone && headerShortcutLabel) {
+        headerShortcutLabel.textContent = 'Shortcut Installed';
+        if (modeBadge) modeBadge.textContent = 'Installed as Standalone App';
+        if (modeDesc) modeDesc.textContent = 'You are already running Gram Seva from your home screen or app launcher.';
+        if (modalTriggerInstallBtn) modalTriggerInstallBtn.classList.add('hidden');
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (headerShortcutLabel) headerShortcutLabel.textContent = 'Install App';
+        if (modeBadge) modeBadge.textContent = 'One-Tap Install Available';
+        if (modeDesc) modeDesc.textContent = 'Your browser supports direct app installation for Gram Seva.';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        if (headerShortcutLabel) headerShortcutLabel.textContent = 'Shortcut Installed';
+      });
+
+      const openShortcutModal = () => {
+        if (!shortcutModal) return;
+        shortcutModal.classList.remove('hidden');
+        shortcutModal.classList.add('flex');
+      };
+      const closeShortcutModal = () => {
+        if (!shortcutModal) return;
+        shortcutModal.classList.add('hidden');
+        shortcutModal.classList.remove('flex');
+      };
+
+      const triggerInstallFlow = async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+        } else {
+          openShortcutModal();
+        }
+      };
+
+      if (headerShortcutBtn) headerShortcutBtn.addEventListener('click', triggerInstallFlow);
+      const barOpenBtn = document.getElementById('bar-open-shortcut-modal');
+      if (barOpenBtn) barOpenBtn.addEventListener('click', openShortcutModal);
+      const closeBtn = document.getElementById('shortcut-close-btn');
+      if (closeBtn) closeBtn.addEventListener('click', closeShortcutModal);
+      const doneBtn = document.getElementById('shortcut-done-btn');
+      if (doneBtn) doneBtn.addEventListener('click', closeShortcutModal);
+      if (modalTriggerInstallBtn) {
+        modalTriggerInstallBtn.addEventListener('click', async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            closeShortcutModal();
+          } else if (modeDesc) {
+            modeDesc.textContent = 'Follow the Android, iPhone/iPad, or Desktop steps below to pin the shortcut.';
+          }
+        });
+      }
+
+      window.addEventListener('beforeunload', () => {
+        if (manifestBlobUrl) URL.revokeObjectURL(manifestBlobUrl);
+      });
+    }
+  </script>
+</body>
+</html>
